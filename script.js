@@ -3,7 +3,32 @@
 // Version 1.0
 // ======================================
 
-const preguntas = [
+const preguntas = [ 
+ // ===============================
+// CATÁLOGO DE TÉS
+// ===============================
+
+let catalogo = [];
+
+async function cargarCatalogo(){
+
+    try{
+
+        const respuesta = await fetch("tes_generated.json");
+
+        catalogo = await respuesta.json();
+
+        console.log("Catálogo cargado:",catalogo.length,"tés");
+
+    }catch(error){
+
+        console.error("No se pudo cargar el catálogo",error);
+
+    }
+
+}
+
+
 
 {
 pregunta:"¿Qué buscas hoy?",
@@ -140,7 +165,17 @@ const opciones=document.getElementById("opciones");
 document.getElementById("empezar").onclick=comenzar;
 
 function comenzar(){
+async function comenzar(){
 
+    await cargarCatalogo();
+
+    inicio.style.display="none";
+
+    preguntasDiv.style.display="block";
+
+    mostrarPregunta();
+
+}
 inicio.style.display="none";
 
 preguntasDiv.style.display="block";
@@ -192,45 +227,51 @@ mostrarResultado();
 opciones.appendChild(boton);
 
 });
+async function mostrarResultado(){
 
-}function mostrarResultado(){
+    preguntasDiv.style.display="none";
+    resultado.style.display="block";
 
-preguntasDiv.style.display="none";
-resultado.style.display="block";
+    // Ordenar puntuaciones
+    const ranking = Object.entries(puntuacion)
+        .sort((a,b)=>b[1]-a[1]);
 
-let mejorTe="";
-let mayorPuntuacion=-1;
+    const mejorTipo = ranking[0][0];
+    const segundoTipo = ranking[1][0];
 
-for(const te in puntuacion){
+    document.getElementById("tipoTe").innerHTML =
+        "🍵 Tu Té Ideal";
 
-if(puntuacion[te]>mayorPuntuacion){
+    document.getElementById("descripcion").innerHTML =
+        "Según tus respuestas, estos son los tés que mejor encajan contigo.";
 
-mayorPuntuacion=puntuacion[te];
-mejorTe=te;
+    // Cargar catálogo
+    const respuesta = await fetch("tes_generated.json");
+    const catalogo = await respuesta.json();
 
-}
+    const productos = catalogo.filter(producto =>
+        producto.tipo === mejorTipo ||
+        producto.tipo === segundoTipo
+    );
 
-}
+    const lista = document.getElementById("productos");
+    lista.innerHTML="";
 
-document.getElementById("tipoTe").innerHTML=
-"🍵<br>Tu Té Ideal<br><br>"+mejorTe;
+    productos.forEach(producto=>{
 
-document.getElementById("descripcion").innerHTML=
-resultados[mejorTe].descripcion;
+        const li=document.createElement("li");
 
-const lista=document.getElementById("productos");
+        li.innerHTML=`
+            <h3>${producto.nombre}</h3>
+            <p>${producto.descripcion}</p>
+            <p><strong>Propiedades:</strong> ${producto.propiedades}</p>
+            <p><strong>Preparación:</strong> ${producto.preparacion}</p>
+            <hr>
+        `;
 
-lista.innerHTML="";
+        lista.appendChild(li);
 
-resultados[mejorTe].productos.forEach(producto=>{
-
-const li=document.createElement("li");
-
-li.innerHTML=producto;
-
-lista.appendChild(li);
-
-});
+    });
 
 }
 
